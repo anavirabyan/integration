@@ -109,6 +109,11 @@ class Repo:
             "AND received_at < now() - make_interval(secs => %s::int) ORDER BY received_at LIMIT %s",
             (max_attempts, older_than_s, limit))
 
+    # ================= locks =================
+    def lock(self, name: str):
+        """Context manager: serialise work on one entity across threads and instances."""
+        return db.entity_lock(name)
+
     # ================= ops.id_map =================
     def id_exists(self, entity: str, zoho_id: str, template_key: str) -> bool:
         return db.fetch_one("SELECT 1 FROM ops.id_map WHERE entity=%s AND zoho_id=%s AND template_key=%s",

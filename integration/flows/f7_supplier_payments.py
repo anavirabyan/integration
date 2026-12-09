@@ -112,7 +112,15 @@ def subtask_body(p: dict, c: dict) -> dict:
 
 # ---------------------------------------------------------------- IO
 def sync_contract(d: Deps, contract_id: str) -> dict:
-    """Create / update the three payment subtasks of one contract and copy them to dwh."""
+    """Create / update the three payment subtasks of one contract and copy them to dwh.
+
+    Serialised per contract: one ClickUp action fires several webhooks at once.
+    """
+    with d.repo.lock(f"f7:contract:{contract_id}"):
+        return _sync_contract(d, contract_id)
+
+
+def _sync_contract(d: Deps, contract_id: str) -> dict:
     task = d.clickup.get_task(contract_id)
     if task.get("parent"):
         # A subtask that is not a payment (or a payment whose map is missing): nothing to do.

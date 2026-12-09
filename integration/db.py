@@ -87,6 +87,26 @@ def advisory_lock(name: str) -> Iterator[bool]:
             conn.autocommit = False
 
 
+@contextlib.contextmanager
+def entity_lock(name: str) -> Iterator[None]:
+    """Blocking session advisory lock for one entity (e.g. one contract).
+
+    ClickUp sends several webhooks for one action (taskCreated, taskUpdated, ...)
+    and they are processed in parallel threads. Without this lock two workers can
+    both see "no subtask yet" and create duplicates. Waiters block until the
+    holder finishes, then re-read the id map and find the work already done.
+    """
+    key = lock_key(name)
+    with pool().connection() as conn:
+        conn.autocommit = True
+        conn.execute("SELECT pg_advisory_lock(%s)", (key,))
+        try:
+            yield
+        finally:
+            conn.execute("SELECT pg_advisory_unlock(%s)", (key,))
+            conn.autocommit = False
+
+
 def ping() -> bool:
     try:
         fetch_one("SELECT 1 AS ok")

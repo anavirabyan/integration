@@ -278,3 +278,33 @@ class TestOps(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestF7Concurrency(unittest.TestCase):
+    def test_parallel_webhooks_create_each_payment_once(self):
+        """ClickUp fires taskCreated + taskUpdated at once; only 3 subtasks may appear."""
+        import threading
+
+        d = make_deps()
+        d.clickup.tasks["C1"] = contract_task(number="1", amount="10000")
+        real_create = d.clickup.create_task
+
+        def slow_create(list_id, body):  # widen the race window like a real HTTP call
+            import time
+            time.sleep(0.05)
+            return real_create(list_id, body)
+
+        d.clickup.create_task = slow_create
+        start = threading.Barrier(4)
+
+        def worker():
+            start.wait()
+            f7.on_task_event(d, "C1")
+
+        threads = [threading.Thread(target=worker) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        subs = [t for t in d.clickup.tasks.values() if t.get("parent") == "C1"]
+        self.assertEqual(len(subs), 3)

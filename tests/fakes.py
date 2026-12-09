@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import itertools
+import threading
 from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -29,6 +30,8 @@ class FakeRepo:
         self.deals: list[dict] = []
         self.tasks: list[dict] = []
         self.sales: dict[str, dict] = {}
+        self._locks_guard = threading.Lock()
+        self._locks: dict[str, threading.Lock] = {}
 
     # sync_state
     def get_cursor(self, s): return self.cursors.get(s)
@@ -50,6 +53,12 @@ class FakeRepo:
     def event_done(self, s, k): self.events[(s, k)]["processed"] = True
     def event_failed(self, s, k, e): self.events[(s, k)]["attempts"] += 1
     def pending_events(self, **kw): return [e for e in self.events.values() if not e["processed"]]
+
+    # locks (re-entrant per name, real threading so race tests are meaningful)
+    def lock(self, name):
+        with self._locks_guard:
+            lk = self._locks.setdefault(name, threading.Lock())
+        return lk
 
     # id_map
     def id_exists(self, e, z, t): return self.id_get(e, z, t) is not None

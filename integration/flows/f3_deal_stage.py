@@ -40,6 +40,12 @@ def task_body(tpl: dict, deal: dict, d: Deps) -> dict:
 
 
 def run(d: Deps, deal_id: str, stage: str) -> dict:
+    """Serialised per deal: Zoho may retry a webhook while the first call is still running."""
+    with d.repo.lock(f"f3:deal:{deal_id}"):
+        return _run(d, deal_id, stage)
+
+
+def _run(d: Deps, deal_id: str, stage: str) -> dict:
     templates = d.repo.templates_for_stage(stage)
     if not templates:
         d.repo.log(FLOW, deal_id, "skipped", f"no templates for stage {stage}")

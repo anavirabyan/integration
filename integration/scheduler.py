@@ -21,6 +21,7 @@ class Job:
     trigger: str
     args: dict
     flow: str | None = None
+    needs_balance: bool = False  # skipped until BALANCE_BASE_URL is configured
 
 
 JOBS: dict[str, Job] = {
@@ -28,8 +29,8 @@ JOBS: dict[str, Job] = {
     "sync_client_balances":     Job(f2_balances.run, "interval", {"minutes": 30}, "F2"),
     "load_zoho_deals":          Job(f5_dwh.load_zoho_deals, "interval", {"minutes": 60}, "F5"),
     "load_clickup_tasks":       Job(f5_dwh.load_clickup_tasks, "interval", {"minutes": 60}, "F5"),
-    "load_sales_report":        Job(f5_dwh.load_sales_report, "cron", {"hour": 3, "minute": 0}, "F5"),
-    "snapshot_stock":           Job(f5_dwh.snapshot_stock, "cron", {"hour": 3, "minute": 30}, "F5"),
+    "load_sales_report":        Job(f5_dwh.load_sales_report, "cron", {"hour": 3, "minute": 0}, "F5", True),
+    "snapshot_stock":           Job(f5_dwh.snapshot_stock, "cron", {"hour": 3, "minute": 30}, "F5", True),
     "supplier_reminders":       Job(f7_supplier_payments.send_reminders, "cron", {"hour": 9, "minute": 5}, "F7"),
     "process_inbound":          Job(ops_jobs.process_inbound, "interval", {"seconds": 30}),
     "retry_failed":             Job(ops_jobs.retry_failed, "interval", {"minutes": 10}),
@@ -44,6 +45,8 @@ def guarded(name: str, job: Job, get_deps: Callable[[], Deps]) -> Callable[[], N
 
         d = get_deps()
         if job.flow and not d.settings.flow_on(job.flow):
+            return
+        if job.needs_balance and not d.settings.balance_base_url:
             return
         with db.advisory_lock(f"job:{name}") as got:
             if not got:

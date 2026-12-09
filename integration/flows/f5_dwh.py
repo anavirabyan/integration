@@ -81,7 +81,7 @@ def map_task(t: dict) -> dict:
         "name": t.get("name"),
         "status": st.get("status"),
         "status_type": st.get("type"),
-        "assignees": [str(a.get("id")) for a in t.get("assignees") or []],
+        "assignees": [str(a.get("username") or a.get("id")) for a in t.get("assignees") or []],
         "date_created": from_ms_dt(t.get("date_created")),
         "date_done": from_ms_dt(t.get("date_done") or t.get("date_closed")),
         "due_date": from_ms_dt(t.get("due_date")),

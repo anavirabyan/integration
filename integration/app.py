@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, abort, jsonify, request
 
 from . import deps as deps_mod
+from . import secrets
 from .clients.clickup import verify_signature
 from .flows import ops_jobs
 
@@ -79,7 +80,7 @@ def create_app(d: deps_mod.Deps | None = None, executor=None, start_scheduler: b
     @app.post("/clickup/webhook")
     def clickup_webhook():
         if not verify_signature(request.get_data(), request.headers.get("X-Signature", ""),
-                                s().clickup_webhook_secret):
+                                secrets.get("clickup_webhook_secret", s().clickup_webhook_secret)):
             abort(401)
         return _clickup_event("clickup", "F4")
 
@@ -87,7 +88,8 @@ def create_app(d: deps_mod.Deps | None = None, executor=None, start_scheduler: b
     @app.post("/clickup/contracts")
     def clickup_contracts():
         if not verify_signature(request.get_data(), request.headers.get("X-Signature", ""),
-                                s().clickup_contracts_webhook_secret):
+                                secrets.get("clickup_contracts_webhook_secret",
+                                            s().clickup_contracts_webhook_secret)):
             abort(401)
         return _clickup_event("clickup_contracts", "F7")
 

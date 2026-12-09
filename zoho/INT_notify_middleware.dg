@@ -20,7 +20,7 @@ headers.put("X-Int-Token", zoho.crm.getOrgVariable("INT_TOKEN"));
 
 resp = invokeurl
 [
-	url :"https://<service>.onrender.com/zoho/deal-stage"
+	url :"https://autotechno-integration.onrender.com/zoho/deal-stage"
 	type :POST
 	parameters:payload.toString()
 	headers:headers

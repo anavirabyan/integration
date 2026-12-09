@@ -1,9 +1,11 @@
 """Set the password of the read-only Power BI role (pbi_reader).
 
 Usage (Render shell): python -m scripts.set_pbi_password
+If env PBI_READER_PASSWORD is set it is used (no typing in the shell); delete it afterwards.
 The password is typed by the person (hidden input) and never printed or stored in git.
 """
 import getpass
+import os
 import sys
 
 from psycopg import sql
@@ -12,8 +14,12 @@ from integration import db
 
 
 def main() -> None:
-    p1 = getpass.getpass("New password for pbi_reader: ")
-    p2 = getpass.getpass("Repeat: ")
+    env = os.environ.get("PBI_READER_PASSWORD", "")
+    if env:
+        p1 = p2 = env.strip()
+    else:
+        p1 = getpass.getpass("New password for pbi_reader: ")
+        p2 = getpass.getpass("Repeat: ")
     if p1 != p2:
         sys.exit("Passwords do not match, nothing changed.")
     if len(p1) < 12:

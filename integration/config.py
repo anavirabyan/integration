@@ -35,7 +35,7 @@ class Settings:
     zoho_client_id: str = field(default_factory=lambda: _env("ZOHO_CLIENT_ID"))
     zoho_client_secret: str = field(default_factory=lambda: _env("ZOHO_CLIENT_SECRET"))
     zoho_refresh_token: str = field(default_factory=lambda: _env("ZOHO_REFRESH_TOKEN"))
-    zoho_org_url: str = field(default_factory=lambda: _env("ZOHO_ORG_URL", "https://crm.zoho.eu/crm/org0"))
+    zoho_org_url: str = field(default_factory=lambda: _env("ZOHO_ORG_URL", "https://crm.zoho.eu/crm/org20115165430"))
     # Deal stages that create ClickUp tasks (exact picklist values in Zoho).
     stage_contracting: str = field(default_factory=lambda: _env("ZOHO_STAGE_CONTRACTING", "Contracting"))
     stage_closed: str = field(default_factory=lambda: _env("ZOHO_STAGE_CLOSED", "Closed Deal"))

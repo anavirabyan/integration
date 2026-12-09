@@ -106,6 +106,9 @@ class ClickUpClient:
                 return out
             page += 1
 
+    def webhooks(self) -> list[dict]:
+        return self.http.get(f"/team/{settings.clickup_team_id}/webhook").get("webhooks", [])
+
     def register_webhook(self, endpoint: str, events: list[str], *,
                          space_id: str | None = None, list_id: str | None = None) -> dict:
         body: dict[str, Any] = {"endpoint": endpoint, "events": events}

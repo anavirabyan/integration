@@ -12,12 +12,23 @@ from typing import Callable
 
 from integration.config import settings
 
+def _saved_refresh_token() -> str:
+    """'(saved in DB)' if scripts.zoho_refresh_token stored one; never returns the token."""
+    try:
+        from integration import db
+
+        row = db.fetch_one("SELECT 1 AS ok FROM ops.secret WHERE name = 'zoho_refresh_token'")
+        return "(saved in DB)" if row else ""
+    except Exception:  # noqa: BLE001 - table may not exist yet
+        return ""
+
+
 REQUIRED = {
     "DATABASE_URL": settings.database_url,
     "INBOUND_TOKEN": settings.inbound_token,
     "ZOHO_CLIENT_ID": settings.zoho_client_id,
     "ZOHO_CLIENT_SECRET": settings.zoho_client_secret,
-    "ZOHO_REFRESH_TOKEN": settings.zoho_refresh_token,
+    "ZOHO_REFRESH_TOKEN": settings.zoho_refresh_token or _saved_refresh_token(),
     "CLICKUP_TOKEN": settings.clickup_token,
     "CLICKUP_TEAM_ID": settings.clickup_team_id,
     "CLICKUP_SERVICE_USER_ID": settings.clickup_service_user_id,

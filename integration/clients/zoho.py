@@ -17,6 +17,18 @@ from .http import ApiError, HttpClient
 BATCH = 100  # Zoho limit: max 100 records per insert / update / upsert call
 
 
+def refresh_token() -> str:
+    """ZOHO_REFRESH_TOKEN from Environment, else the one saved by scripts.zoho_refresh_token."""
+    if settings.zoho_refresh_token:
+        return settings.zoho_refresh_token
+    from .. import db
+
+    row = db.fetch_one("SELECT value FROM ops.secret WHERE name = 'zoho_refresh_token'")
+    if not row:
+        raise ApiError("zoho-auth", 0, "no refresh token: run python -m scripts.zoho_refresh_token")
+    return row["value"]
+
+
 class ZohoAuth:
     """refresh_token -> access_token (~1 h), cached in memory, thread-safe."""
 
@@ -38,7 +50,7 @@ class ZohoAuth:
 
     def _refresh(self) -> None:
         r = self._session.post(settings.zoho_accounts_url, params={
-            "refresh_token": settings.zoho_refresh_token,
+            "refresh_token": refresh_token(),
             "client_id": settings.zoho_client_id,
             "client_secret": settings.zoho_client_secret,
             "grant_type": "refresh_token",

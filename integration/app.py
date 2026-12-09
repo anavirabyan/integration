@@ -72,9 +72,12 @@ def create_app(d: deps_mod.Deps | None = None, executor=None, start_scheduler: b
         deal_id, stage = str(p.get("deal_id") or ""), str(p.get("stage") or "")
         if not deal_id or not stage:
             abort(400)
-        if stage not in {s().stage_contracting, s().stage_closed}:
-            return jsonify(status="ignored"), 202
-        return enqueue("zoho", f"{deal_id}:{stage}", "F3", {"deal_id": deal_id, "stage": stage})
+        norm = {v.strip().lower(): v for v in (s().stage_contracting, s().stage_closed)}
+        canonical = norm.get(stage.strip().lower())
+        if canonical is None:
+            log.info("zoho deal-stage ignored: deal=%s stage=%r", deal_id, stage)
+            return jsonify(status="ignored", stage=stage), 202
+        return enqueue("zoho", f"{deal_id}:{canonical}", "F3", {"deal_id": deal_id, "stage": canonical})
 
     # ---------------- ClickUp -> F4 ----------------
     @app.post("/clickup/webhook")

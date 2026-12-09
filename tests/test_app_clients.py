@@ -54,6 +54,14 @@ class TestApp(unittest.TestCase):
     def test_zoho_other_stage_ignored(self):
         self.assertEqual(self.post_zoho({"deal_id": "D1", "stage": "Negotiation"}).json["status"], "ignored")
 
+    def test_zoho_translated_label_resolved_via_api(self):
+        self.d.zoho.deals["D1"]["Stage"] = "Contracting"
+        r = self.post_zoho({"deal_id": "D1", "stage": "დაკონტრაქტება"})
+        self.assertEqual(r.json["status"], "accepted")
+        self.assertEqual(len(self.d.clickup.created), 1)
+        # Same stage sent in English later must dedupe against the same event key.
+        self.assertEqual(self.post_zoho({"deal_id": "D1", "stage": "Contracting"}).json["status"], "skipped")
+
     def test_zoho_bad_payload(self):
         self.assertEqual(self.post_zoho({"deal_id": "D1"}).status_code, 400)
 

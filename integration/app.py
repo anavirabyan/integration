@@ -75,6 +75,15 @@ def create_app(d: deps_mod.Deps | None = None, executor=None, start_scheduler: b
         norm = {v.strip().lower(): v for v in (s().stage_contracting, s().stage_closed)}
         canonical = norm.get(stage.strip().lower())
         if canonical is None:
+            # Deluge passes the picklist *label*, which is translated in the Georgian UI
+            # (e.g. "დაკონტრაქტება"). The API returns the actual value, so ask Zoho.
+            try:
+                api_stage = str(get_deps().zoho.get_deal(deal_id).get("Stage") or "")
+            except Exception:  # noqa: BLE001 - Zoho down: let Zoho see a 503 and log it
+                log.exception("zoho deal-stage: cannot read deal %s", deal_id)
+                return jsonify(status="zoho_unavailable"), 503
+            canonical = norm.get(api_stage.strip().lower())
+        if canonical is None:
             log.info("zoho deal-stage ignored: deal=%s stage=%r", deal_id, stage)
             return jsonify(status="ignored", stage=stage), 202
         return enqueue("zoho", f"{deal_id}:{canonical}", "F3", {"deal_id": deal_id, "stage": canonical})

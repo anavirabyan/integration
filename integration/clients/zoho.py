@@ -130,6 +130,18 @@ class ZohoClient:
                     out[r["id"]] = str(r[settings.zoho_field_ident])
         return out
 
+    def user_names(self) -> dict[str, str]:
+        """{user_id: full name} for all CRM users (COQL lookups return only the id)."""
+        out: dict[str, str] = {}
+        page = 1
+        while True:
+            resp = self.http.get("/users", params={"type": "AllUsers", "page": page, "per_page": 200}) or {}
+            for u in resp.get("users") or []:
+                out[str(u.get("id"))] = u.get("full_name") or u.get("email") or str(u.get("id"))
+            if not (resp.get("info") or {}).get("more_records"):
+                return out
+            page += 1
+
     # ---------- COQL ----------
     def coql(self, query: str) -> list[dict]:
         resp = self.http.post("/coql", idempotent=True, json={"select_query": query})

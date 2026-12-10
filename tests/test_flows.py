@@ -236,6 +236,10 @@ class TestF5(unittest.TestCase):
         self.assertEqual(f5_dwh._month_end(date(2026, 2, 10)), date(2026, 2, 28))
         self.assertEqual(f5_dwh._month_end(date(2026, 12, 31)), date(2026, 12, 31))
 
+    def test_map_deal_owner_from_users(self):
+        r = f5_dwh.map_deal({"id": "D1", "Owner": {"id": "U1"}}, {}, "WIN_Code", {"U1": "Nino"})
+        self.assertEqual(r["owner"], "Nino")
+
     def test_map_deal(self):
         r = f5_dwh.map_deal({"id": "D1", "Deal_Name": "x", "Account_Name": {"id": "A1"},
                              "Owner": {"name": "Ana"}, "WIN_Code": "W1"}, {"A1": "204"}, "WIN_Code")

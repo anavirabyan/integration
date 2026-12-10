@@ -22,6 +22,10 @@ DEAL_FIELDS = ("id, Deal_Name, Stage, Amount, Account_Name, Owner, Closing_Date,
 def load_zoho_deals(d: Deps) -> int:
     cursor = d.repo.get_cursor("zoho:Deals") or "2000-01-01T00:00:00+00:00"
     total = 0
+    try:
+        users = d.zoho.user_names()
+    except Exception:  # noqa: BLE001 - names are cosmetic; never block the load
+        users = {}
     while True:
         q = (f"select {DEAL_FIELDS}, {d.settings.zoho_field_win} from Deals "
              f"where Modified_Time > '{_q(cursor)}' order by Modified_Time asc limit {PAGE}")
@@ -30,7 +34,7 @@ def load_zoho_deals(d: Deps) -> int:
             break
         codes = d.zoho.account_codes([(r.get("Account_Name") or {}).get("id") for r in rows
                                       if (r.get("Account_Name") or {}).get("id")])
-        mapped = [map_deal(r, codes, d.settings.zoho_field_win) for r in rows]
+        mapped = [map_deal(r, codes, d.settings.zoho_field_win, users) for r in rows]
         cursor = rows[-1]["Modified_Time"]
         d.repo.upsert_deals(mapped, cursor)
         total += len(rows)
@@ -40,7 +44,7 @@ def load_zoho_deals(d: Deps) -> int:
     return total
 
 
-def map_deal(r: dict, codes: dict[str, str], win_field: str) -> dict:
+def map_deal(r: dict, codes: dict[str, str], win_field: str, users: dict[str, str] | None = None) -> dict:
     acc = r.get("Account_Name") or {}
     owner = r.get("Owner") or {}
     return {
@@ -50,7 +54,7 @@ def map_deal(r: dict, codes: dict[str, str], win_field: str) -> dict:
         "amount": r.get("Amount"),
         "account_id": acc.get("id"),
         "account_code": codes.get(acc.get("id")),
-        "owner": owner.get("name") or owner.get("email"),
+        "owner": owner.get("name") or (users or {}).get(str(owner.get("id"))) or owner.get("email"),
         "win_code": r.get(win_field),
         "closing_date": r.get("Closing_Date"),
         "paid": r.get("INT_Paid"),
